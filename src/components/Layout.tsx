@@ -1,7 +1,7 @@
 import { useEffect, type ReactNode } from 'react'
 import { NavLink, Link, useNavigate, Outlet } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { syncAnnouncementBadge } from '../lib/badge'
+import { syncAppBadge } from '../lib/badge'
 import logo from '../assets/logo.jpg'
 
 function Header() {
@@ -76,8 +76,8 @@ function BottomNav() {
 export function AppLayout() {
   const { profile } = useAuth()
   useEffect(() => {
-    if (profile?.id) syncAnnouncementBadge(profile.id)
-  }, [profile?.id])
+    if (profile?.id) syncAppBadge({ id: profile.id, household_id: profile.household_id })
+  }, [profile?.id, profile?.household_id])
   return (
     <div className="min-h-full">
       <Header />

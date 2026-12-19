@@ -16,9 +16,9 @@ export default function News() {
       const { data } = await supabase.from('announcements').select('*').order('created_at', { ascending: false })
       setRows((data ?? []) as Ann[])
       setLoading(false)
-      if (profile?.id) await markAnnouncementsSeen(profile.id)
+      if (profile?.id) await markAnnouncementsSeen({ id: profile.id, household_id: profile.household_id })
     })()
-  }, [profile?.id])
+  }, [profile?.id, profile?.household_id])
 
   if (loading) return <Spinner />
 
