@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
+import { notifyAll } from '../../lib/push'
 import { Button, Card, EmptyState, Field, Input, PageTitle, Spinner, Textarea } from '../../components/ui'
 
 interface Ann { id: string; title: string; content: string; created_at: string }
@@ -25,10 +26,14 @@ export default function StaffAnnouncements() {
 
   async function add(e: React.FormEvent) {
     e.preventDefault()
-    if (!title.trim() || !content.trim()) return
+    const t = title.trim()
+    const c = content.trim()
+    if (!t || !c) return
     setBusy(true)
     setPosted(false)
-    await supabase.from('announcements').insert({ title: title.trim(), content: content.trim(), created_by: profile?.id ?? null })
+    await supabase.from('announcements').insert({ title: t, content: c, created_by: profile?.id ?? null })
+    // 公開の瞬間に全員へプッシュ通知
+    await notifyAll('新しいお知らせ', t, '/oyaji-club-web/#/news')
     setTitle(''); setContent(''); setBusy(false)
     setPosted(true)
     await load()
@@ -51,7 +56,7 @@ export default function StaffAnnouncements() {
           <Field label="タイトル"><Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="次回イベントのお知らせ" required /></Field>
           <Field label="内容"><Textarea rows={4} value={content} onChange={(e) => setContent(e.target.value)} required /></Field>
           <Button type="submit" disabled={busy}>{busy ? '…' : '投稿する'}</Button>
-          {posted && <p className="rounded-xl bg-yellow-50 px-4 py-3 text-sm font-bold text-gray-800">投稿しました。ホーム上部に「新しいお知らせ」として表示されます。</p>}
+          {posted && <p className="rounded-xl bg-yellow-50 px-4 py-3 text-sm font-bold text-gray-800">投稿しました。ホーム上部に表示され、通知をオンにしている人へプッシュ通知を送りました。</p>}
         </form>
       </Card>
 

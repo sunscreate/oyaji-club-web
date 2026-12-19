@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { processImage } from '../../lib/imageCompress'
+import { notifyAll } from '../../lib/push'
 import { Button, Card, ErrorText, Field, Input, PageTitle, Select, Spinner, Textarea } from '../../components/ui'
 import type { EventRow } from '../../types'
 import type { FeeType } from '../../lib/fee'
@@ -131,6 +132,10 @@ export default function StaffEventForm() {
       const media = await uploadMedia(eventId!)
       if (media) {
         await supabase.from('events').update({ image_path: media.path, media_kind: media.kind }).eq('id', eventId)
+      }
+      // 公開した瞬間に全員へプッシュ通知（下書きでは送らない）
+      if (status === 'published') {
+        await notifyAll('新しいイベント', `${f.title.trim()}（参加可否を入力してください）`, `/oyaji-club-web/#/events/${eventId}`)
       }
       setBusy(false)
       nav('/staff')
