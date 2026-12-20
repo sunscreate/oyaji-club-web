@@ -37,6 +37,17 @@ export default function StaffInventory() {
     await supabase.from('inventory_items').update({ quantity: next, updated_at: new Date().toISOString() }).eq('id', it.id)
   }
 
+  function setQtyLocal(id: string, v: string) {
+    const n = v === '' ? 0 : Math.max(0, Math.floor(Number(v) || 0))
+    setItems((cur) => cur.map((x) => (x.id === id ? { ...x, quantity: n } : x)))
+  }
+
+  async function commitQty(id: string) {
+    const it = items.find((x) => x.id === id)
+    if (!it) return
+    await supabase.from('inventory_items').update({ quantity: it.quantity, updated_at: new Date().toISOString() }).eq('id', id)
+  }
+
   async function remove(id: string) {
     await supabase.from('inventory_items').delete().eq('id', id)
     setConfirmId(null)
@@ -92,10 +103,20 @@ export default function StaffInventory() {
                       </p>
                       {it.note && <p className="mt-1 text-sm text-gray-500">{it.note}</p>}
                     </div>
-                    <div className="flex items-center gap-2">
-                      <button onClick={() => adjust(it, -1)} aria-label="減らす" className="flex h-9 w-9 items-center justify-center rounded-lg bg-gray-100 text-xl font-bold text-gray-700 active:scale-95">−</button>
-                      <span className="min-w-[3.5rem] text-center text-xl font-extrabold tabular-nums">{it.quantity}<span className="ml-0.5 text-xs font-normal text-gray-500">{it.unit ?? ''}</span></span>
-                      <button onClick={() => adjust(it, 1)} aria-label="増やす" className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-red text-xl font-bold text-white active:scale-95">＋</button>
+                    <div className="flex items-center gap-1.5">
+                      <button onClick={() => adjust(it, -1)} aria-label="減らす" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-xl font-bold text-gray-700 active:scale-95">−</button>
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        aria-label="数量"
+                        value={it.quantity}
+                        onChange={(e) => setQtyLocal(it.id, e.target.value)}
+                        onBlur={() => commitQty(it.id)}
+                        onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }}
+                        className="w-16 rounded-lg border border-gray-300 px-1 py-1.5 text-center text-xl font-extrabold tabular-nums outline-none focus:border-brand-red"
+                      />
+                      {it.unit && <span className="text-xs text-gray-500">{it.unit}</span>}
+                      <button onClick={() => adjust(it, 1)} aria-label="増やす" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-red text-xl font-bold text-white active:scale-95">＋</button>
                     </div>
                   </div>
                   <div className="mt-2 flex items-center gap-3">
