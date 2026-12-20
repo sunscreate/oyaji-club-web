@@ -58,6 +58,7 @@ export default function StaffParticipants() {
   const attendingMembers = members.filter((m) => attendingPartIds.has(m.participation_id))
   const adults = attendingMembers.filter((m) => m.member_kind === 'adult').length
   const kids = attendingMembers.filter((m) => m.member_kind === 'child').length
+  const showReceived = ended || entries.some((e) => e.record?.received)
 
   return (
     <div className="space-y-4">
@@ -67,7 +68,7 @@ export default function StaffParticipants() {
         <h1 className="text-xl font-extrabold">{title} 参加状況</h1>
       </div>
 
-      {ended && <FinalResult entries={entries} />}
+      {showReceived && <FinalResult entries={entries} ended={ended} />}
 
       <Card>
         <div className="grid grid-cols-3 gap-2 text-center">
@@ -79,7 +80,7 @@ export default function StaffParticipants() {
       </Card>
 
       <section>
-        <h2 className="mb-2 text-sm font-bold text-gray-500">{ended ? '事前の参加登録' : '参加世帯'}</h2>
+        <h2 className="mb-2 text-sm font-bold text-gray-500">{showReceived ? '事前の参加登録' : '参加世帯'}</h2>
         {attendingParts.length === 0 ? (
           <EmptyState>まだ参加登録はありません。</EmptyState>
         ) : (
@@ -146,7 +147,7 @@ function eventEnded(dateStr: string, endTime: string | null) {
   return !Number.isNaN(t) && t < Date.now()
 }
 
-function FinalResult({ entries }: { entries: RosterEntry[] }) {
+function FinalResult({ entries, ended }: { entries: RosterEntry[]; ended: boolean }) {
   const received = entries.filter((e) => e.record?.received)
   const count = received.length
   const adults = received.reduce((s, e) => s + e.adults, 0)
@@ -156,8 +157,8 @@ function FinalResult({ entries }: { entries: RosterEntry[] }) {
     <section>
       <div className="rounded-2xl border-2 border-green-600 bg-green-50 p-4">
         <div className="mb-2 flex items-center gap-2">
-          <span className="rounded-full bg-green-600 px-3 py-1 text-xs font-extrabold text-white">最終結果</span>
-          <h2 className="text-base font-extrabold text-green-800">当日受付での実際の参加</h2>
+          <span className="rounded-full bg-green-600 px-3 py-1 text-xs font-extrabold text-white">{ended ? '最終結果' : '受付中'}</span>
+          <h2 className="text-base font-extrabold text-green-800">当日受付で来た人</h2>
         </div>
         {count === 0 ? (
           <p className="text-sm text-gray-600">当日受付でチェックされた参加者はまだいません。</p>
