@@ -40,14 +40,17 @@ export default function StaffDashboard() {
     const { count: nm } = await supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('oyaji_member', true).eq('tshirt_delivered', false).gte('oyaji_joined_at', since)
     setNewMembers(nm ?? 0)
     const { data: fd } = await supabase.rpc('get_club_funds')
-    if (fd) { setFunds(fd as never); setBaseInput(String((fd as { base: number }).base)) }
+    if (fd) { setFunds(fd as never); setBaseInput(String((fd as { total: number }).total)) }
     setLoading(false)
   }
 
   useEffect(() => { loadAll() }, [])
 
   async function saveFunds() {
-    await supabase.rpc('set_club_base_funds', { p_amount: Number(baseInput) || 0 })
+    const cash = Number(baseInput) || 0
+    // 総予算 = 初期資金 + 集金 - 立替。総予算を現金に合わせるため初期資金を逆算する。
+    const base = cash - (funds?.income ?? 0) + (funds?.expense ?? 0)
+    await supabase.rpc('set_club_base_funds', { p_amount: base })
     setEditFunds(false)
     await loadAll()
   }
@@ -69,14 +72,15 @@ export default function StaffDashboard() {
         {canEditFunds && (
           editFunds ? (
             <div className="mt-3 space-y-2">
-              <Input type="number" inputMode="numeric" value={baseInput} onChange={(e) => setBaseInput(e.target.value)} placeholder="初期資金/繰越金" />
+              <p className="text-xs text-gray-500">実際に手元にある現金の合計を入力すると、総予算をその金額に書き換えます。</p>
+              <Input type="number" inputMode="numeric" value={baseInput} onChange={(e) => setBaseInput(e.target.value)} placeholder="現在の現金（実際の残高）" />
               <div className="grid grid-cols-2 gap-2">
-                <Button variant="ghost" className="py-3 text-base" onClick={() => { setEditFunds(false); setBaseInput(funds ? String(funds.base) : '') }}>やめる</Button>
-                <Button variant="secondary" className="py-3 text-base" onClick={saveFunds}>保存</Button>
+                <Button variant="ghost" className="py-3 text-base" onClick={() => { setEditFunds(false); setBaseInput(funds ? String(funds.total) : '') }}>やめる</Button>
+                <Button variant="secondary" className="py-3 text-base" onClick={saveFunds}>書き換える</Button>
               </div>
             </div>
           ) : (
-            <button onClick={() => setEditFunds(true)} className="mt-2 text-xs font-bold text-brand-red">初期資金・繰越金を設定</button>
+            <button onClick={() => setEditFunds(true)} className="mt-2 text-xs font-bold text-brand-red">現在の現金に書き換える</button>
           )
         )}
       </Card>
